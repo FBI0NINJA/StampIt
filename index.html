@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StampIt - file dates and attributes</title>
+<style>
+:root{
+  --bg:#0f1318; --card:#161c23; --card2:#1b222b; --line:#26303b; --line2:#33404e;
+  --ink:#e9eef5; --muted:#8b98a8; --dim:#69747f;
+  --accent:#f5b32b; --accent2:#ffd275; --ink-on:#1b1204;
+  --ok:#4ecfa5; --bad:#f0736a; --warn:#e8b04b;
+  --mono:ui-monospace,"Cascadia Mono","Consolas",monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  margin:0; background:
+    radial-gradient(900px 500px at 85% -10%, #1d2731 0%, transparent 60%),
+    radial-gradient(700px 400px at -10% 110%, #1a222b 0%, transparent 55%),
+    var(--bg);
+  color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,-apple-system,"Noto Sans Arabic",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-weight:650}
+h1{font-size:20px;letter-spacing:.2px}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+h3{font-size:13px;color:var(--muted);font-weight:600;margin:12px 0 6px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px 14px;border-bottom:1px solid var(--line);background:rgba(14,18,23,.7);backdrop-filter:blur(6px);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(160deg,#2a3440,#1a212a);border:1px solid var(--line2);display:grid;place-items:center;color:var(--accent)}
+.mark svg{width:21px;height:21px}
+.tag{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.topRight{display:flex;align-items:center;gap:12px}
+.byline{color:var(--dim);font-size:12.5px}
+.pill{border:1px solid var(--line2);background:transparent;border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--muted)}
+.pill:hover{color:var(--ink);border-color:var(--accent)}
+main{display:grid;grid-template-columns:398px minmax(0,1fr);gap:16px;padding:14px 20px 92px;align-items:start;max-width:1500px;margin:0 auto}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent),var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px}
+.card+.card{margin-top:14px}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.row:first-of-type{margin-top:10px}
+input[type=text],input[type=search],input[type=datetime-local],input[type=number],select{
+  background:#0d1218;border:1px solid var(--line2);border-radius:9px;padding:9px 11px;min-width:0;flex:1;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(245,179,43,.13)}
+.lab{color:var(--muted);font-size:12.5px;min-width:96px}
+.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:var(--ink-on);border:0;border-radius:10px;padding:10px 18px;font-weight:700}
+.primary:hover{filter:brightness(1.06)}
+.primary:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.ghost{background:transparent;border:1px solid var(--line2);border-radius:10px;padding:9px 14px;color:var(--muted)}
+.ghost:hover{color:var(--ink);border-color:var(--accent)}
+.wide{width:100%;margin-top:14px}
+.hint{color:var(--dim);font-size:12.5px;margin:10px 0 0}
+.chk{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:13.5px;background:#0d1218;border:1px solid var(--line2);border-radius:9px;padding:7px 11px;cursor:pointer}
+.chk input{accent-color:var(--accent);margin:0}
+#attrBox{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chips{flex-wrap:wrap;gap:7px;margin-top:8px}
+.chips .chk{padding:6px 10px;font-size:13px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.seg button{background:#0d1218;border:1px solid var(--line2);border-radius:9px;padding:8px 10px;color:var(--muted);font-size:12.8px;text-align:center}
+.seg button.on{background:rgba(245,179,43,.14);border-color:var(--accent);color:var(--accent2)}
+.pane{margin-top:12px}
+.pane[hidden]{display:none}
+.two{display:flex;gap:8px;align-items:center}
+.two input[type=number]{max-width:92px;flex:0 0 auto}
+.unit{flex:0 0 auto}
+.sig{display:flex;gap:6px}
+.sig button{background:#0d1218;border:1px solid var(--line2);border-radius:9px;padding:8px 12px;color:var(--muted)}
+.sig button.on{background:rgba(245,179,43,.14);border-color:var(--accent);color:var(--accent2)}
+.tableCard{padding:0;overflow:hidden;height:calc(100vh - 196px);min-height:420px;display:flex;flex-direction:column}
+.tbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.count{color:var(--dim);font-size:12.5px;font-variant-numeric:tabular-nums}
+.tw{overflow:auto;flex:1;min-height:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:#141a21;text-align:start;font-weight:600;color:var(--muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+tbody td{padding:8px 12px;border-bottom:1px solid rgba(38,48,59,.55);vertical-align:top}
+tbody tr:hover{background:rgba(255,255,255,.025)}
+td[dir=ltr]{text-align:start}
+tbody tr.changed{background:rgba(245,179,43,.045)}
+.nm{display:block;color:var(--ink);word-break:break-word}
+.dr{display:block;color:var(--dim);font-size:11.5px;word-break:break-all}
+.t{font-family:var(--mono);font-size:12px;color:#c8d3df;white-space:nowrap}
+.old{font-family:var(--mono);font-size:11.5px;color:var(--dim);text-decoration:line-through;white-space:nowrap}
+.ar{color:var(--accent);margin:0 5px}
+.new{font-family:var(--mono);font-size:12px;color:var(--accent2);white-space:nowrap}
+.at{font-size:12px;color:var(--muted)}
+.note{font-size:12px;color:var(--warn)}
+.note.bad{color:var(--bad)}
+.empty{padding:56px 24px;text-align:center;color:var(--dim);font-size:14px;line-height:1.7}
+.empty b{color:var(--muted);font-weight:600}
+.bar{position:fixed;inset-inline:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 22px;background:rgba(13,17,22,.92);border-top:1px solid var(--line);backdrop-filter:blur(8px);z-index:30}
+.sum{color:var(--muted);font-size:13px}
+.sum b{color:var(--accent2)}
+.actions{display:flex;gap:10px}
+.toast{position:fixed;inset-inline-end:22px;bottom:74px;max-width:440px;background:#1c242e;border:1px solid var(--line2);border-inline-start:3px solid var(--ok);border-radius:11px;padding:12px 14px;font-size:13px;box-shadow:0 16px 40px rgba(0,0,0,.45);z-index:40}
+.toast.bad{border-inline-start-color:var(--bad)}
+.toast[hidden]{display:none}
+.toast .jp{display:block;margin-top:6px;color:var(--dim);font-size:11.5px;font-family:var(--mono);word-break:break-all}
+@media (max-width:1080px){main{grid-template-columns:1fr}.tw{max-height:none}.tableCard{height:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M12 12v8M12 12 4 8.5M12 12l8-4.5"/></svg></span>
+    <div>
+      <h1>StampIt</h1>
+      <p class="tag" data-t="tag">Change file dates and attributes, with a preview and one-click undo</p>
+    </div>
+  </div>
+  <div class="topRight">
+    <span class="byline">إنشاء أحمد سيد</span>
+    <button class="pill" id="bLang">العربية</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2 data-t="where">Files</h2>
+      <div class="row">
+        <input type="text" id="path" dir="ltr" placeholder="C:\Users\You\Pictures" spellcheck="false">
+        <button class="ghost" id="bBrowse" data-t="browse">Browse</button>
+      </div>
+      <div class="row chips">
+        <label class="chk"><input type="checkbox" id="rec" checked><span data-t="rec">Include subfolders</span></label>
+      </div>
+      <div class="row">
+        <span class="lab" data-t="only">Only these types</span>
+        <input type="text" id="ext" dir="ltr" placeholder="jpg, png, mp4" spellcheck="false">
+      </div>
+      <button class="primary wide" id="bRead" data-t="read">Read the folder</button>
+      <p class="hint" id="srcHint" data-t="srcHint">Nothing is changed until you press the button at the bottom.</p>
+    </div>
+
+    <div class="card">
+      <h2 data-t="change">What to change</h2>
+      <div class="seg" id="modeSeg">
+        <button data-mode="set" class="on" data-t="mSet">A date I pick</button>
+        <button data-mode="shift" data-t="mShift">Move by</button>
+        <button data-mode="copy" data-t="mCopy">Copy from a file</button>
+        <button data-mode="now" data-t="mNow">Right now</button>
+      </div>
+      <div class="pane" id="paneSet">
+        <div class="row"><input type="datetime-local" id="target" step="1"></div>
+        <p class="hint" data-t="setHint">Every chosen date becomes exactly this.</p>
+      </div>
+      <div class="pane" id="paneShift" hidden>
+        <div class="row two">
+          <div class="sig" id="sig">
+            <button data-dir="back" class="on" data-t="back">Back</button>
+            <button data-dir="fwd" data-t="fwd">Forward</button>
+          </div>
+          <input type="number" id="shiftNum" value="1" min="0" step="1">
+          <select id="shiftUnit" class="unit">
+            <option value="min" data-t="uMin">minutes</option>
+            <option value="hour" data-t="uHour">hours</option>
+            <option value="day" selected data-t="uDay">days</option>
+            <option value="week" data-t="uWeek">weeks</option>
+          </select>
+        </div>
+        <p class="hint" data-t="shiftHint">Each file keeps its own date, moved by the same amount.</p>
+      </div>
+      <div class="pane" id="paneCopy" hidden>
+        <div class="row">
+          <input type="text" id="ref" dir="ltr" placeholder="reference file" spellcheck="false">
+          <button class="ghost" id="bRef" data-t="pick">Pick</button>
+        </div>
+        <p class="hint" data-t="copyHint">Every file gets the dates of the file you pick here.</p>
+      </div>
+      <div class="pane" id="paneNow" hidden>
+        <p class="hint" data-t="nowHint">Every chosen date is set to the moment you press the button.</p>
+      </div>
+
+      <h3 data-t="dates">Dates</h3>
+      <div class="row chips">
+        <label class="chk"><input type="checkbox" id="fMod" checked><span data-t="modified">Modified</span></label>
+        <label class="chk"><input type="checkbox" id="fAcc"><span data-t="accessed">Accessed</span></label>
+        <label class="chk" id="creWrap"><input type="checkbox" id="fCre"><span data-t="created">Created</span></label>
+      </div>
+      <h3 data-t="attrs">Attributes</h3>
+      <div class="seg" id="attrSeg">
+        <button data-attr="keep" class="on" data-t="keep">Keep them</button>
+        <button data-attr="set" data-t="setAttr">Set them</button>
+      </div>
+      <div class="row chips" id="attrBox" hidden>
+        <label class="chk"><input type="checkbox" id="aRo"><span data-t="ro">Read-only</span></label>
+        <label class="chk"><input type="checkbox" id="aHid"><span data-t="hid">Hidden</span></label>
+        <label class="chk"><input type="checkbox" id="aArc" checked><span data-t="arc">Archive</span></label>
+        <label class="chk"><input type="checkbox" id="aSys"><span data-t="sys">System</span></label>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card tableCard">
+      <div class="tbar">
+        <h2 data-t="preview">Preview</h2>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="tw">
+        <table id="tbl"><thead></thead><tbody></tbody></table>
+        <div class="empty" id="empty">
+          <b data-t="emptyA">Pick a folder to begin.</b><br>
+          <span data-t="emptyB">StampIt reads the dates on every file and shows them here. Nothing is changed until you press the button at the bottom.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="bar">
+  <div class="sum" id="sum"></div>
+  <div class="actions">
+    <button class="ghost" id="bUndo" data-t="undo">Undo last change</button>
+    <button class="primary" id="bApply" data-t="apply" disabled>Change the dates</button>
+  </div>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+var LANG={
+ en:{tag:"Change file dates and attributes, with a preview and one-click undo",where:"Files",browse:"Browse",rec:"Include subfolders",only:"Only these types",read:"Read the folder",
+  srcHint:"Nothing is changed until you press the button at the bottom.",change:"What to change",mSet:"A date I pick",mShift:"Move by",mCopy:"Copy from a file",mNow:"Right now",
+  setHint:"Every chosen date becomes exactly this.",back:"Back",fwd:"Forward",uMin:"minutes",uHour:"hours",uDay:"days",uWeek:"weeks",
+  shiftHint:"Each file keeps its own date, moved by the same amount.",pick:"Pick",copyHint:"Every file gets the dates of the file you pick here.",
+  nowHint:"Every chosen date is set to the moment you press the button.",dates:"Dates",modified:"Modified",accessed:"Accessed",created:"Created",
+  attrs:"Attributes",keep:"Keep them",setAttr:"Set them",ro:"Read-only",hid:"Hidden",arc:"Archive",sys:"System",
+  preview:"Preview",emptyA:"Pick a folder to begin.",emptyB:"StampIt reads the dates on every file and shows them here. Nothing is changed until you press the button at the bottom.",
+  undo:"Undo last change",apply:"Change the dates",file:"File",note:"Note",files:"files",willChange:"will change",
+  read1:"file read",readN:"files read",nothing:"nothing to change",noRule:"choose what to change first",
+  doneOne:"1 file changed.",doneN:"{n} files changed.",undoneOne:"1 file put back.",undoneN:"{n} files put back.",
+  undoNone:"there is no earlier change to undo",failed:"{n} could not be changed",undoFile:"undo file",
+  skippedCre:"created date not available here",badPath:"that path could not be opened",applying:"Working...",
+  attrsNormal:"normal",noMatch:"No files matched that filter.",readFirst:"Read a folder first."},
+ ar:{tag:"تغيير تواريخ الملفات وخصائصها، مع معاينة وإرجاع بضغطة واحدة",where:"الملفات",browse:"اختيار",rec:"شامل المجلدات الفرعية",only:"هذه الأنواع فقط",read:"قراءة المجلد",
+  srcHint:"لا يتغير شيء حتى تضغط الزر في الأسفل.",change:"ما الذي يتغير",mSet:"تاريخ أحدده",mShift:"تحريك بمقدار",mCopy:"نسخ من ملف",mNow:"الآن",
+  setHint:"كل تاريخ مختار يصبح هذا التاريخ بالضبط.",back:"إلى الخلف",fwd:"إلى الأمام",uMin:"دقائق",uHour:"ساعات",uDay:"أيام",uWeek:"أسابيع",
+  shiftHint:"كل ملف يحتفظ بتاريخه، ويُزاح الجميع بالمقدار نفسه.",pick:"اختيار",copyHint:"كل ملف يأخذ تواريخ الملف الذي تختاره هنا.",
+  nowHint:"كل تاريخ مختار يصبح لحظة الضغط على الزر.",dates:"التواريخ",modified:"آخر تعديل",accessed:"آخر فتح",created:"تاريخ الإنشاء",
+  attrs:"الخصائص",keep:"إبقاؤها",setAttr:"تحديدها",ro:"للقراءة فقط",hid:"مخفي",arc:"أرشيف",sys:"نظام",
+  preview:"المعاينة",emptyA:"اختر مجلدًا للبدء.",emptyB:"يقرأ البرنامج تواريخ كل ملف ويعرضها هنا. لا يتغير شيء حتى تضغط الزر في الأسفل.",
+  undo:"إرجاع آخر تغيير",apply:"تغيير التواريخ",file:"الملف",note:"ملاحظة",files:"ملف",willChange:"ستتغير",
+  read1:"ملف مقروء",readN:"ملفات مقروءة",nothing:"لا شيء يحتاج تغييرًا",noRule:"اختر ما تريد تغييره أولًا",
+  doneOne:"تغيّر ملف واحد.",doneN:"تغيّرت {n} ملفات.",undoneOne:"أُرجع ملف واحد.",undoneN:"أُرجعت {n} ملفات.",
+  undoNone:"لا يوجد تغيير سابق لإرجاعه",failed:"{n} لم تتغير",undoFile:"ملف الإرجاع",
+  skippedCre:"تاريخ الإنشاء غير متاح هنا",badPath:"هذا المسار لم يُفتح",applying:"جارٍ العمل...",
+  attrsNormal:"عادي",noMatch:"لا ملفات مطابقة لهذا الفلتر.",readFirst:"اقرأ مجلدًا أولًا."}
+};
+var state={lang:"en",entries:[],rows:null,result:null,journal:"",platform:"",busy:false,read:false};
+function $(id){return document.getElementById(id)}
+function L(k){return (LANG[state.lang]&&LANG[state.lang][k])||LANG.en[k]||k}
+function tpl(s,n){return String(s).replace("{n}",n)}
+function api(p,b){return fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})}).then(function(r){return r.json()})}
+function pad(n){return n<10?"0"+n:""+n}
+function fmt(iso){
+  if(!iso)return "\u2014";
+  var d=new Date(iso);
+  if(isNaN(d.getTime()))return "\u2014";
+  var y=d.getFullYear();
+  if(y<1601)return "\u2014";
+  return y+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+}
+function same(a,b){return new Date(a).getTime()===new Date(b).getTime()}
+function applyLang(){
+  document.documentElement.lang=state.lang;
+  document.documentElement.dir=state.lang==="ar"?"rtl":"ltr";
+  $("bLang").textContent=state.lang==="ar"?"English":"العربية";
+  var nodes=document.querySelectorAll("[data-t]");
+  for(var i=0;i<nodes.length;i++){nodes[i].textContent=L(nodes[i].getAttribute("data-t"))}
+  $("path").placeholder=state.lang==="ar"?"C:\\Users\\You\\Pictures":"C:\\Users\\You\\Pictures";
+  $("ext").placeholder="jpg, png, mp4";
+  $("ref").placeholder=state.lang==="ar"?"الملف المرجعي":"reference file";
+  render();
+}
+function source(){return {path:$("path").value.trim(),recursive:$("rec").checked,exts:$("ext").value.split(",").map(function(s){return s.trim()}).filter(Boolean)}}
+function rule(){
+  var mode=document.querySelector("#modeSeg button.on").getAttribute("data-mode");
+  var mult={min:60000,hour:3600000,day:86400000,week:604800000}[$("shiftUnit").value]||86400000;
+  var dir=document.querySelector("#sig button.on").getAttribute("data-dir");
+  var n=parseFloat($("shiftNum").value)||0;
+  return {
+    mode:mode, target:$("target").value, shiftMs:n*mult*(dir==="back"?-1:1), ref:$("ref").value.trim(),
+    fields:{mod:$("fMod").checked,acc:$("fAcc").checked,cre:$("fCre").checked},
+    attrMode:document.querySelector("#attrSeg button.on").getAttribute("data-attr"),
+    attrs:{readOnly:$("aRo").checked,hidden:$("aHid").checked,system:$("aSys").checked,archive:$("aArc").checked}
+  };
+}
+function ruleReady(){
+  var r=rule();
+  var anyField=r.fields.mod||r.fields.acc||r.fields.cre;
+  if(!anyField&&r.attrMode!=="set")return false;
+  if(r.mode==="set"&&anyField&&!r.target)return false;
+  if(r.mode==="shift"&&!r.shiftMs)return false;
+  if(r.mode==="copy"&&anyField&&!r.ref)return false;
+  return true;
+}
+function toast(msg,kind,journal){
+  var t=$("toast");
+  t.className="toast"+(kind==="bad"?" bad":"");
+  t.textContent=msg;
+  if(journal){var s=document.createElement("span");s.className="jp";s.textContent=L("undoFile")+": "+journal;t.appendChild(s)}
+  t.hidden=false;
+  clearTimeout(toast._t);
+  toast._t=setTimeout(function(){t.hidden=true},7000);
+}
+function rowFromEntry(e){
+  return {path:e.path,name:e.name,dir:e.dir,size:e.size,before:e.times,after:e.times,attrBefore:e.attrs,attrAfter:e.attrs,change:false};
+}
+function rowsToShow(){
+  if(state.rows)return state.rows;
+  return state.entries.map(rowFromEntry);
+}
+function render(){
+  var rows=rowsToShow();
+  var f=rule().fields;
+  var cols=[{k:"name",t:L("file")}];
+  if(f.mod)cols.push({k:"mod",t:L("modified")});
+  if(f.cre)cols.push({k:"cre",t:L("created")});
+  if(f.acc)cols.push({k:"acc",t:L("accessed")});
+  cols.push({k:"attrs",t:L("attrs")});
+  cols.push({k:"note",t:L("note")});
+  var thead=$("tbl").tHead,tb=$("tbl").tBodies[0];
+  thead.innerHTML="";
+  tb.innerHTML="";
+  var tr=document.createElement("tr");
+  cols.forEach(function(c){var th=document.createElement("th");th.textContent=c.t;tr.appendChild(th)});
+  thead.appendChild(tr);
+  var frag=document.createDocumentFragment();
+  rows.forEach(function(r){
+    var row=document.createElement("tr");
+    if(r.change)row.className="changed";
+    cols.forEach(function(c){
+      var td=document.createElement("td");
+      if(c.k==="name"){
+        var a=document.createElement("span");a.className="nm";a.textContent=r.name;td.appendChild(a);
+        var b=document.createElement("span");b.className="dr";b.textContent=r.dir;td.appendChild(b);
+      }else if(c.k==="attrs"){
+        td.className="at";td.textContent=attrsText(r.attrAfter);
+      }else if(c.k==="note"){
+        td.className="note"+(r.error?" bad":"");
+        if(r.error)td.textContent=r.error;
+        else if(r.skipped&&r.skipped.length)td.textContent=L("skippedCre");
+        else if(r.change)td.textContent="\u2713";
+      }else{
+        td.dir="ltr";
+        var before=r.before[c.k],after=r.after[c.k];
+        if(r.before.hasCre===false&&c.k==="cre"){td.className="t";td.textContent="\u2014";}
+        else if(!same(before,after)){
+          var o=document.createElement("span");o.className="old";o.textContent=fmt(before);
+          var ar=document.createElement("span");ar.className="ar";ar.textContent="\u2192";
+          var nw=document.createElement("span");nw.className="new";nw.textContent=fmt(after);
+          td.appendChild(o);td.appendChild(ar);td.appendChild(nw);
+        }else{
+          td.className="t";td.textContent=fmt(before);
+        }
+      }
+      row.appendChild(td);
+    });
+    frag.appendChild(row);
+  });
+  tb.appendChild(frag);
+  var n=rows.length;
+  $("empty").hidden=n>0;
+  $("tbl").hidden=n===0;
+  if(n===0&&state.read)$("empty").innerHTML="<b>"+L("noMatch")+"</b>";
+  else if(n===0)$("empty").innerHTML="<b>"+L("emptyA")+"</b><br><span>"+L("emptyB")+"</span>";
+  var willChange=state.result?state.result.willChange:0;
+  $("count").textContent=n?(n+" "+L("files")+(willChange?" \u00b7 "+willChange+" "+L("willChange"):"")):"";
+  if(!state.read){$("sum").textContent=L("emptyA")}
+  else if(!ruleReady()){$("sum").textContent=n+" "+L("files")+" \u00b7 "+L("noRule")}
+  else if(willChange===0){$("sum").textContent=n+" "+L("files")+" \u00b7 "+L("nothing")}
+  else{$("sum").innerHTML=n+" "+L("files")+" \u00b7 <b>"+willChange+" "+L("willChange")+"</b>"}
+  $("bApply").disabled=!(state.read&&ruleReady()&&willChange>0)||state.busy;
+  $("bUndo").disabled=!state.journal||state.busy;
+}
+function attrsText(a){
+  if(!a)return L("attrsNormal");
+  var out=[];
+  if(a.readOnly)out.push(L("ro"));
+  if(a.hidden)out.push(L("hid"));
+  if(a.system)out.push(L("sys"));
+  if(a.archive)out.push(L("arc"));
+  return out.length?out.join(", "):L("attrsNormal");
+}
+function readFolder(){
+  var s=source();
+  if(!s.path){toast(L("badPath"),"bad");return}
+  state.busy=true;render();
+  api("/api/scan",s).then(function(r){
+    state.busy=false;
+    if(r.error){toast(r.error,"bad");state.read=false;render();return}
+    state.entries=r.entries||[];
+    state.read=true;
+    preview();
+  }).catch(function(){state.busy=false;toast("something went wrong","bad")});
+}
+var previewTimer=null;
+function preview(){
+  if(!state.read)return;
+  if(!ruleReady()){state.rows=null;state.result=null;render();return}
+  clearTimeout(previewTimer);
+  previewTimer=setTimeout(function(){
+    var s=source();s.rule=rule();
+    api("/api/preview",s).then(function(res){
+      if(res.error){state.rows=null;state.result=null;render();return}
+      state.rows=res.rows||[];
+      state.result=res;
+      render();
+    });
+  },220);
+}
+function applyRule(){
+  var s=source();s.rule=rule();
+  state.busy=true;$("bApply").textContent=L("applying");render();
+  api("/api/apply",s).then(function(res){
+    state.busy=false;$("bApply").textContent=L("apply");
+    if(res.error){toast(res.error,"bad");render();return}
+    state.rows=res.rows||[];
+    state.result=res;
+    if(res.journal)state.journal=res.journal;
+    if(res.done>0){
+      toast(res.done===1?L("doneOne"):tpl(L("doneN"),res.done),"ok",res.journal);
+    }else{
+      toast(L("nothing"),"ok");
+    }
+    render();
+    setTimeout(function(){readFolderQuiet()},900);
+  }).catch(function(){state.busy=false;$("bApply").textContent=L("apply");toast("something went wrong","bad");render()});
+}
+function readFolderQuiet(){
+  var s=source();
+  api("/api/scan",s).then(function(r){
+    if(r.error)return;
+    state.entries=r.entries||[];
+    preview();
+  });
+}
+function undo(){
+  state.busy=true;render();
+  api("/api/undo",{journal:state.journal}).then(function(r){
+    state.busy=false;
+    if(r.error){toast(r.error,"bad");render();return}
+    toast(r.restored===1?L("undoneOne"):tpl(L("undoneN"),r.restored),"ok");
+    if(r.failed&&r.failed.length)toast(tpl(L("failed"),r.failed.length),"bad");
+    state.journal="";
+    readFolderQuiet();
+    render();
+  }).catch(function(){state.busy=false;toast("something went wrong","bad")});
+}
+// wiring
+$("bLang").onclick=function(){state.lang=state.lang==="ar"?"en":"ar";applyLang()};
+$("bBrowse").onclick=function(){
+  api("/api/browse",{kind:"folder"}).then(function(r){
+    if(r.path){$("path").value=r.path;readFolder()}
+    else if(r.error)toast(r.error,"bad");
+  });
+};
+$("bRef").onclick=function(){
+  api("/api/browse",{kind:"file"}).then(function(r){
+    if(r.path){$("ref").value=r.path;preview()}
+    else if(r.error)toast(r.error,"bad");
+  });
+};
+$("bRead").onclick=readFolder;
+$("bApply").onclick=applyRule;
+$("bUndo").onclick=undo;
+document.querySelectorAll("#modeSeg button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll("#modeSeg button").forEach(function(x){x.classList.remove("on")});
+    b.classList.add("on");
+    var m=b.getAttribute("data-mode");
+    $("paneSet").hidden=m!=="set";
+    $("paneShift").hidden=m!=="shift";
+    $("paneCopy").hidden=m!=="copy";
+    $("paneNow").hidden=m!=="now";
+    preview();
+  };
+});
+document.querySelectorAll("#sig button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll("#sig button").forEach(function(x){x.classList.remove("on")});
+    b.classList.add("on");preview();
+  };
+});
+document.querySelectorAll("#attrSeg button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll("#attrSeg button").forEach(function(x){x.classList.remove("on")});
+    b.classList.add("on");
+    $("attrBox").hidden=b.getAttribute("data-attr")!=="set";
+    preview();
+  };
+});
+["target","shiftNum","shiftUnit","ref","fMod","fAcc","fCre","aRo","aHid","aSys","aArc","ext","rec"].forEach(function(id){
+  $(id).addEventListener("change",preview);
+  $(id).addEventListener("input",preview);
+});
+$("path").addEventListener("keydown",function(e){if(e.key==="Enter")readFolder()});
+api("/api/startup",{}).then(function(s){
+  state.platform=s.platform||"";
+  state.journal=s.journal||"";
+  if(!s.hasCreate){
+    $("fCre").disabled=true;
+    $("creWrap").title=L("skippedCre");
+  }
+  var now=new Date();
+  now.setSeconds(0,0);
+  $("target").value=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate())+"T"+pad(now.getHours())+":"+pad(now.getMinutes());
+  if(s.root){$("path").value=s.root;readFolder()}
+  applyLang();
+});
+</script>
+</body>
+</html>
